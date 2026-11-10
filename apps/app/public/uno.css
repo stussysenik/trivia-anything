@@ -1,0 +1,128 @@
+/* layer: preflights */
+
+:root { 
+  --tr-bg: #F5F4EF;
+  --tr-surface: #FCFBF7;
+  --tr-sunken: #ECEAE2;
+  --tr-text: #1B1D1B;
+  --tr-muted: #666C64;
+  --tr-border: #DCD9CF;
+  --tr-primary: #0E6E62;
+  --tr-primary-strong: #085A50;
+  --tr-on-primary: #FCFBF7;
+  --tr-highlight: #E3EDE7;
+  --tr-positive: #2C664B;
+  --tr-negative: #9C3A2B;
+  --tr-warning: #9A7028;
+  --tr-gutter: 24px;
+  --tr-content: 1120px;
+ color-scheme: light; }
+:root[data-theme="dark"] { 
+  --tr-bg: #111412;
+  --tr-surface: #181C19;
+  --tr-sunken: #0C0F0D;
+  --tr-text: #E9E8E1;
+  --tr-muted: #9AA199;
+  --tr-border: #2A302C;
+  --tr-primary: #79C6B4;
+  --tr-primary-strong: #9ADACA;
+  --tr-on-primary: #0A1714;
+  --tr-highlight: #1B2A24;
+  --tr-positive: #7CC49B;
+  --tr-negative: #E08A75;
+  --tr-warning: #D9B06B;
+  --tr-gutter: 24px;
+  --tr-content: 1120px;
+ color-scheme: dark; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  background: var(--tr-bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--tr-bg);
+  color: var(--tr-text);
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  overscroll-behavior-y: none;
+}
+
+/* A barely-there paper grain: negative space should feel like paper, not plastic. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(27, 29, 27, 0.032) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+:root[data-theme="dark"] body::before {
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.028) 0.6px, transparent 0.6px);
+}
+
+::selection { background: var(--tr-primary); color: var(--tr-on-primary); }
+
+a { color: inherit; text-decoration: none; }
+
+/* React Native Web inputs do not get a platform focus ring; give the web one. */
+:focus-visible {
+  outline: 2px solid var(--tr-primary);
+  outline-offset: 2px;
+}
+input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--tr-border);
+  border-radius: 999px;
+  border: 3px solid var(--tr-bg);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--tr-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body::before { display: none; }
+  [data-print-hidden] { display: none !important; }
+  body { background: white; color: black; }
+}
+
+/* layer: default */
+.visible{visibility:visible;}
+.absolute{position:absolute;}
+.relative{position:relative;}
+.me{margin-inline-end:1rem;}
+.ms{margin-inline-start:1rem;}
+.inline{display:inline;}
+.block{display:block;}
+.hidden{display:none;}
+.h1{height:0.25rem;}
+.h2{height:0.5rem;}
+.h3{height:0.75rem;}
+.flex{display:flex;}
+.table{display:table;}
+.rounded{border-radius:0.25rem;}
+.italic{font-style:italic;}
+.tabular-nums{--un-numeric-spacing:tabular-nums;font-variant-numeric:var(--un-ordinal) var(--un-slashed-zero) var(--un-numeric-figure) var(--un-numeric-spacing) var(--un-numeric-fraction);}
+.underline{text-decoration-line:underline;}
+.tab{-moz-tab-size:4;-o-tab-size:4;tab-size:4;}
+.tr-skip-link{position:absolute;left:12px;top:-48px;z-index:100;padding:10px 16px;background:var(--tr-primary);color:var(--tr-on-primary);border-radius:10px;transition:top 140ms ease;}
