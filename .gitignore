@@ -1,0 +1,21 @@
+node_modules/
+.expo/
+.freebuff/
+dist/
+web-build/
+ios/
+android/
+*.log
+
+# local data + secrets
+.env
+.env.local
+.data/
+*.db
+*.db-shm
+*.db-wal
+
+# native / editor
+.DS_Store
+*.tsbuildinfo
+.expo-shared/

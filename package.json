@@ -1,0 +1,36 @@
+{
+  "name": "trivia-royale",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Realtime multiplayer trivia: Bun + Hono WebSocket room, Drizzle/libSQL storage, Expo client for web, iOS and Android.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,app -c cyan,magenta \"bun run dev:server\" \"bun run dev:app\"",
+    "dev:server": "bun run --filter @trivia/server dev",
+    "dev:app": "bun run --filter @trivia/app dev",
+    "test": "bun test packages/game",
+    "smoke": "bun scripts/ws-smoke.ts",
+    "typecheck": "bun run --filter '*' typecheck",
+    "db:generate": "bun run --filter @trivia/db generate",
+    "db:migrate": "bun run --filter @trivia/db migrate",
+    "db:seed": "bun run --filter @trivia/db seed",
+    "db:reset": "bun run --filter @trivia/db reset",
+    "uno:build": "unocss \"apps/app/src/**/*.{ts,tsx}\" \"apps/app/*.html\" --config uno.config.ts -o apps/app/public/uno.css",
+    "verify": "bun run typecheck && bun run test && bun run uno:build"
+  },
+  "devDependencies": {
+    "@trivia/db": "workspace:*",
+    "@types/bun": "^1.3.0",
+    "@unocss/cli": "^66.12.0",
+    "concurrently": "^9.2.1",
+    "drizzle-kit": "^0.31.4",
+    "typescript": "~6.0.3",
+    "unocss": "^66.12.0"
+  },
+  "engines": {
+    "bun": ">=1.2.0"
+  }
+}
