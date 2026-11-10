@@ -170,9 +170,10 @@ utility classes so the same code runs on iOS and Android.
 - **Questions:** 61 hand-written questions across categories, with accepted-answer
   variants. Matching is normalised (case, punctuation, accents, articles) — including
   German umlauts before diacritic stripping.
-- **Sample leaderboard:** `seedDemoPlayers` generates 12 players and ~2,150 rounds
-  using the real scoring function so a fresh clone opens onto a lived-in room. It is
-  clearly sample data; `bun run db:reset` starts over with questions only.
+- **Sample leaderboard:** `seedDemoPlayers` generates 12 players and ~2,800 rounds
+  (wins and misses) using the real scoring function so a fresh clone opens onto a
+  lived-in room. It is clearly sample data; `bun run db:reset` starts over with
+  questions only.
 - **Chat, votes, reports:** persisted and moderated by command (`/report`); chat is
   rate-limited to one message per 1.5 s and capped at 200 characters.
 
