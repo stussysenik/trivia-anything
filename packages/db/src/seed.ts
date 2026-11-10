@@ -1,5 +1,5 @@
 import { QUESTIONS } from '@trivia/content';
-import { generateName, scoreRound, activeStreak } from '@trivia/game';
+import { generateName, nameKey, scoreRound, activeStreak } from '@trivia/game';
 
 import { DEFAULT_DATABASE_URL, createDatabase, ensureDataDirectory, runMigrations, type Database } from './client';
 import { countPlayers, insertRound, upsertQuestion } from './queries';
@@ -63,7 +63,7 @@ export async function seedDemoPlayers(db: Database, now = Date.now(), dayCount =
       .values({
         id,
         name,
-        nameKey: name.toLowerCase(),
+        nameKey: nameKey(name),
         tokenHash: `demo-${index + 1}`,
         createdAt,
         lastSeenAt: now - Math.floor(random() * 6) * 60 * 60 * 1000,
@@ -116,6 +116,26 @@ export async function seedDemoPlayers(db: Database, now = Date.now(), dayCount =
         streakBonus: score.streakBonus,
         online: 3 + Math.floor(random() * 6),
       });
+
+      // Every room misses a few: keeps the solved percentage honest.
+      if (random() < 0.22) {
+        const missQuestion = QUESTIONS[Math.floor(random() * QUESTIONS.length)]!;
+        await insertRound(db, {
+          id: `demo-m-${index + 1}-${i}`,
+          number: i + 1,
+          questionId: missQuestion.id,
+          startedAt: endedAt - 50_000,
+          endedAt: endedAt - 5_000,
+          outcome: 'missed',
+          winnerId: null,
+          winnerName: null,
+          elapsedMs: null,
+          hints: random() > 0.5 ? 3 : 1,
+          points: 0,
+          streakBonus: 0,
+          online: 3 + Math.floor(random() * 6),
+        });
+      }
     }
 
     await db
