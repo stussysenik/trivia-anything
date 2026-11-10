@@ -1,41 +1,17 @@
 # TriviaRoyale
 
-A realtime multiplayer trivia room — one question, everyone at once, the fastest
-correct answer takes the round. Built as a single TypeScript monorepo that ships to
-**web, iOS and Android** from the same code, with a pure game engine, an authoritative
-Bun server and a Turso-ready database.
+A realtime multiplayer trivia room — one question, everyone at once, the fastest correct answer takes the round. Built as a single TypeScript monorepo that ships to ​​**web, iOS and Android** from the same code, with a pure game engine, an authoritative Bun server and a Turso-ready database.
 
-> **On the 1:1 request.** This is an independent reimplementation of
-> [triviaroyale.io](https://triviaroyale.io) — same game loop, tone, timing and
-> editorial layout — written from scratch. The requested REA MCP tool was not
-> available in this environment, so the reference site was studied directly (copy,
-> phases, timing, scoring, URL structure) and rebuilt rather than copied asset-for-asset.
-> It is not affiliated with the original.
-
-## What is here
-
-```
-apps/
-  app/       Expo Router client — web, iOS, Android (routes in src/app/)
-  server/    Bun + Hono HTTP API and the WebSocket room
-packages/
-  game/      Pure TypeScript: state machines, scoring, answer matching, protocol
-  db/        Drizzle schema, libSQL client, queries, migrations, seeds
-  ui/        Design tokens + cross-platform primitives
-  content/   Questions, blog posts, rules copy, command catalogue
-```
+> This is an independent reimplementation of triviaroyale.io — same game loop, tone, timing and editorial layout — written from scratch. It is not affiliated with the original.
+## Concerns & Choices
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Client | Expo SDK 58, React Native 0.88, Expo Router | One codebase, real native targets, file-based routes |
-| Server | Bun + Hono + native WebSocket | Fast to run, no build step, one process for HTTP and sockets |
-| Data | Drizzle ORM + libSQL (local file or Turso) | Typed SQL, migrations, serverless-friendly hosted option |
-| Engine | Pure reducers with declarative effects | Deterministic rounds, testable without timers or sockets |
-| Styling | Token-driven RN styles + UnoCSS web shell | One visual language across platforms; utilities only where the web needs them |
-
-Tachyons was considered and deliberately not added: the design system is token-first,
-and UnoCSS covers the few genuinely web-only surfaces (CSS variables, focus rings,
-selection, scrollbars, paper grain) without introducing a second styling vocabulary.
+| **Client** | Expo SDK 58, React Native 0.88, Expo Router | One codebase, real native targets, file-based routes |
+| **Server** | Bun + Hono + native WebSocket | Fast to run, no build step, one process for HTTP and sockets |
+| **Data** | Drizzle ORM + libSQL (local file or Turso) | Typed SQL, migrations, serverless-friendly hosted option |
+| **Engine** | Pure reducers with declarative effects | Deterministic rounds, testable without timers or sockets |
+| **Styling** | Token-driven RN styles + UnoCSS web shell | One visual language across platforms; utilities only where the web needs them |
 
 ## Quick start
 
@@ -45,9 +21,9 @@ bun run db:seed       # 61 questions + sample leaderboard (idempotent)
 bun run dev           # server :8787, Expo :8081
 ```
 
-Then open `http://localhost:8081` and press `w` for web, `i` for the iOS simulator or
-`a` for Android. The server creates `.data/trivia.db` on first boot and applies its
-own migrations; no database setup is required for local development.
+Then open `http://localhost:8081` and press `w` for web, `i` for the iOS simulator or `a` for Android. The server creates `.data/trivia.db` on first boot and applies its own migrations; no database setup is required for local development.
+
+### Available commands
 
 | Command | Does |
 | --- | --- |
@@ -59,12 +35,9 @@ own migrations; no database setup is required for local development.
 | `bun run db:generate` | Generate a migration after a schema change |
 | `bun run db:seed` / `db:reset` | Seed / start over with questions only |
 | `bun run uno:build` | Regenerate `apps/app/public/uno.css` |
-| `bun run verify` | Typecheck + tests + web shell CSS |
+| ## Environment
 
-### Environment
-
-Copy `.env.example` if you need to override defaults. The app and server both read
-ordinary environment variables, and the Expo client reads `EXPO_PUBLIC_API_URL`.
+Copy `.env.example` if you need to override defaults. The app and server both read ordinary environment variables, and the Expo client reads `EXPO_PUBLIC_API_URL`.
 
 | Variable | Default | Used by |
 | --- | --- | --- |
@@ -72,111 +45,19 @@ ordinary environment variables, and the Expo client reads `EXPO_PUBLIC_API_URL`.
 | `DATABASE_URL` | `file:<repo>/.data/trivia.db` | server, db scripts |
 | `TURSO_AUTH_TOKEN` | — | server, db scripts |
 | `SESSION_SECRET` | dev-only value | server |
-| `APP_ORIGINS` | local Expo origins | server CORS |
-| `SEED_ON_BOOT` / `SEED_DEMO` | `1` / `1` | server |
-| `EXPO_PUBLIC_API_URL` | inferred from the web host | app |
+## Design system — Scandinavian editorial
 
-For Turso, set `DATABASE_URL=libsql://…` and `TURSO_AUTH_TOKEN`, then run
-`bun run db:migrate`. Nothing else changes: the repository layer talks to libSQL in
-both shapes.
+- **Negative space is the layout.** Section rhythm comes from `space[7..10]` (48–96px). Never crowd; when in doubt, remove a border and add space.
+- **Hairlines, not shadows.** `border` colour at 1px for separation. Elevation is reserved for floating surfaces (dialogs, the composer) via `shadows.floating`.
+- **One accent.** Teal (`primary`) is the only saturated colour in the UI; semantic colours (`positive`, `negative`, `warning`) appear only on state, never decoration.
+- **Type does the work.** Display sizes get tighter tracking (`tracking.tight`), small labels get `tracking.wide` and uppercase. Numbers are always tabular.
+- **Both themes are first class.** `light` and `dark` must be legible at AA. Test both before shipping a screen.
+- **Utilities are for the web shell only.** UnoCSS generates `apps/app/public/uno.css`: CSS custom properties from the tokens, the focus ring, selection, scrollbars and the decorative paper/grid surfaces used by `+html.tsx` and web-only layers. React Native components must not depend on utility classes.
 
-## Architecture
+### Data and sample content
 
-### The engine is pure
-
-`packages/game` has no I/O, no timers, no React and no `Date.now()`. Time arrives as
-an event field; decisions leave as effects. The server owns the clock and the
-database, the client only renders snapshots and sends intents.
-
-```ts
-const { state, effects } = reduceRound(state, { type: 'ANSWER', now, playerId, text, streakBefore });
-// state.phase === 'reveal', state.winner, effects: [{ type: 'ROUND_SETTLED', … }]
-```
-
-This is what makes the core testable in milliseconds and the reconnect story simple:
-the client never merges a diff it cannot verify, it replaces its world with a
-snapshot.
-
-### Named state machines
-
-Implicit `useState` booleans were promoted to explicit, tested machines:
-
-| Machine | File | States |
-| --- | --- | --- |
-| Round lifecycle | `packages/game/src/round.ts` | `lobby → question → reveal → cooldown → lobby` |
-| Hint ladder | `packages/game/src/hints.ts` | `0..3`, by elapsed time or `/hint` |
-| Streak | `packages/game/src/streak.ts` | `none → active(n) → hot → broken(1h)` |
-| Connection | `packages/game/src/connection.ts` | `idle → connecting → live ⇄ degraded → reconnecting → offline` |
-| Composer | `packages/game/src/composer.ts` | `idle → typing → command/mention → sending → cooldown → error` |
-| Session | `packages/game/src/session.ts` | `anonymous → naming → joined → reconnecting` |
-
-Invariants asserted by the 33 engine tests: exactly one phase at a time; `endsAt >
-startedAt` for questions; at most one winner and only in `reveal`/`cooldown`; points
-always come from `scoreRound`, are `>= 100` and rounded to 10; a streak never drops
-except on expiry.
-
-### Scoring
-
-`1000 − 10/second − 50/hint`, floored at 100, multiplied by question difficulty
-(easy ×0.5, hard ×1.5), plus a streak bonus from five consecutive wins. The formula
-lives in one pure function and the reveal screen explains the result with the same
-numbers the server used.
-
-### Realtime protocol
-
-One typed contract in `packages/game/src/protocol.ts`:
-
-- **Client → server**: `message`, `hint`, `start`, `next`, `vote`, `ping`, `subscribe`
-- **Server → client**: `snapshot`, `round`, `chat`, `players`, `stats`, `presence`, `pong`, `error`
-
-The server ticks at 250 ms, reduces the round machine, persists settlements, and
-broadcasts only when the visible round signature changes. Presence and player panels
-are derived from the live socket set, never from client claims.
-
-### Identity
-
-Guest-only, on purpose: joining mints an opaque random token, stores only its SHA-256
-hash, and returns it as an httpOnly cookie on web and as a bearer token in
-AsyncStorage on native. The socket authenticates on upgrade, including a token query
-for native clients where cookies are not shared. No email, no password, no OAuth
-dependency for the core loop.
-
-### Client structure
-
-- Routes in `apps/app/src/app/`; everything else outside it.
-- Network access is confined to `src/lib/api.ts`, `src/lib/room.tsx` and
-  `src/lib/session.tsx`; screens never open a socket or call `fetch` directly.
-- Persistence goes through `src/lib/storage.ts` (AsyncStorage on device, localStorage
-  on web).
-- The room provider wraps the whole app so presence and the current round survive
-  navigation, with exponential-backoff reconnect and snapshot recovery.
-
-## Design system
-
-Scandinavian editorial: warm paper, deep green-black in dark mode, a single teal
-accent, hairlines instead of shadows, and negative space as the layout. All colour,
-spacing, type and motion come from `packages/ui/src/tokens.ts`; screens do not
-hard-code hex values or pixel gaps. Display type is tightly tracked, small labels are
-uppercase and wide, numbers are tabular. Both themes are first class and checked at
-360 px, tablet and desktop widths.
-
-The web shell is intentionally thin: `+html.tsx` sets the document language, fonts,
-theme colour and favicon; UnoCSS emits the CSS custom properties, focus-visible ring,
-selection, scrollbars and paper texture. React Native components stay independent of
-utility classes so the same code runs on iOS and Android.
-
-## Data and sample content
-
-- **Questions:** 61 hand-written questions across categories, with accepted-answer
-  variants. Matching is normalised (case, punctuation, accents, articles) — including
-  German umlauts before diacritic stripping.
-- **Sample leaderboard:** `seedDemoPlayers` generates 12 players and ~2,800 rounds
-  (wins and misses) using the real scoring function so a fresh clone opens onto a
-  lived-in room. It is clearly sample data; `bun run db:reset` starts over with
-  questions only.
-- **Chat, votes, reports:** persisted and moderated by command (`/report`); chat is
-  rate-limited to one message per 1.5 s and capped at 200 characters.
-
+- **Questions:** 61 hand-written questions across categories, with accepted-answer variants. Matching is normalised (case, punctuation, accents, articles) — including German umlauts before diacritic stripping.
+- **Sample leaderboard:** `seedDemoPlayers` generates 12 players and ~2,800 rounds (wins and misses) using the real scoring function so a fresh clone opens onto a lived-in room. It is clearly sample data; `bun run db:reset` starts over with questions only.
 ## Testing
 
 ```bash
@@ -185,26 +66,75 @@ bun run verify   # typecheck all six workspaces + tests + web CSS
 bun run smoke    # requires the server: real session, real socket, real win
 ```
 
-The smoke test creates a session over HTTP, connects the same way the client does,
-waits for a live question, looks the answer up by prompt (the wire view is
-deliberately answer-free), answers it, and asserts the server settled the round in
-that player's favour with a valid score. It is intentionally not part of `verify` so
-the suite stays hermetic.
+## Adding a feature
 
+1. **Model it:** Which machine gains a state, or does a new machine exist? Update the catalogue in `AGENTS.md` §5.
+2. **Put the logic in `packages/game`** with a test.
+3. **Expose it through the protocol** (`packages/game/src/protocol.ts`) and the server room.
+4. **Render it in the client** from the snapshot — no client-side guessing.
 ## Production notes
 
 - Set `SESSION_SECRET` to a random 32-byte value and `SEED_DEMO=0`.
-- Point `DATABASE_URL` at Turso, run `db:migrate`, and keep `SEED_ON_BOOT=1` only if
-  you want question upserts on deploy.
-- Serve the Expo web export from a CDN and the server behind TLS; set
-  `EXPO_PUBLIC_API_URL` to the public API origin and add the web origin to
-  `APP_ORIGINS`. WebSocket upgrades need the usual proxy timeouts raised
-  (`idleTimeout` is 90 s server-side).
-- The server is stateful (in-memory room + socket set). Run a single instance, or add
-  a shared presence/round store before scaling horizontally.
-
+- Point `DATABASE_URL` at Turso, run `db:migrate`, and keep `SEED_ON_BOOT=1` only if you want question upserts on deploy.
+- Serve the Expo web export from a CDN and the server behind TLS; set `EXPO_PUBLIC_API_URL` to the public API origin and add the web origin to `APP_ORIGINS`. WebSocket upgrades need the usual proxy timeouts raised (`idleTimeout` is 90 s server-side).
 ## Acknowledgements
 
-The reference game's rules and editorial voice inspired this build. The code, copy,
-illustrations and tokens here are original. Built with Expo, Bun, Hono, Drizzle and
-libSQL.
+The reference game's rules and editorial voice inspired this build. The code, copy, illustrations and tokens here are original. Built with Expo, Bun, Hono, Drizzle and libSQL.
+## CLIENTS
+
+### Web
+
+- Routes live in `apps/app/src/app/`; everything else lives outside it.
+- Use `@/` for app-local imports and `@trivia/*` for workspace packages.
+- Every screen must work at 360px wide, on a tablet, and on a desktop browser.
+- Network access goes through `src/lib/api.ts`, `src/lib/room.ts` and `src/lib/session.tsx`; screens never call `fetch` or `WebSocket` directly.
+- Persistence is `src/lib/storage.ts` (AsyncStorage on device, localStorage on web).
+- Web-only DOM belongs in `+html.tsx` or a `*.web.tsx` file.
+
+### Design system
+
+- Scandinavian editorial: warm paper, deep green-black in dark mode, a single teal accent, hairlines instead of shadows, and negative space as the layout.
+- All colour, spacing, type and motion come from `packages/ui/src/tokens.ts`; screens do not hard-code hex values or pixel gaps.
+- Display type is tightly tracked, small labels are uppercase and wide, numbers are tabular.
+- ## ROOM
+
+The game runs through a deterministic lifecycle:
+
+```
+lobby → question (45s) → reveal (9s) → cooldown (4s) → lobby
+```
+
+During `question`:
+- Players submit answers via chat
+- First correct answer wins the round
+- Hints automatically reveal letters every 10s (up to 3)
+- `/hint` can be used to reveal a hint manually (costs 50 points from the winner's score)
+- `/skip` can be used after a streak of 5 to skip the wait
+
+During `reveal`:
+- The mask fades showing revealed letters
+- The answer is displayed after the reveal ends
+
+During `cooldown`:
+- Points are awarded based on speed and streaks
+- Streak tracking continues (win within 1h continues streak, otherwise resets)
+## PROTOCOL
+
+The wire protocol is the single source of truth between server and client. See `packages/game/src/protocol.ts` for all event types. The server emits: `snapshot`, `round`, `chat`, `players`, `stats`, `presence`, `pong`, `error`. ## WIRE EVENTS (Client → Server)
+
+- `message` - Chat message
+- `ping` - Keep-alive
+- `hint` - Request a hint
+- `start` - Start a new round (host only)
+- `next` - Skip to next round (streak ≥ 5)
+- `vote up/down` - Rate a question
+## ROOM EVENTS (Server → Client)
+
+- `snapshot` - Full room state (sent on connect, every round transition)
+- `round` - Round state update with server clock
+- `chat` - Chat message
+- `players` - Player list update
+- `stats` - Room statistics
+- `presence` - Online count update
+- `pong` - Latency measurement
+- `error` - Error message
