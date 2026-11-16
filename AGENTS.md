@@ -1,4 +1,6 @@
 # AGENTS.md — working rules for this repository
+> Governance: project deltas from the global bases (`~/Desktop/opencode-setup/AGENTS.md` for OpenCode, `~/Desktop/claude-md/CLAUDE.md` for Claude Code); this file wins on conflict. This file is a design decision — propose, quote the diff, wait for yes, then edit.
+
 
 TriviaRoyale is a realtime multiplayer trivia room: a Bun/Hono WebSocket server, a
 Drizzle + libSQL (Turso) database, and an Expo Router client that ships to **web, iOS
